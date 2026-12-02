@@ -543,7 +543,7 @@ namespace AdaptiveLearningSystem.Controllers
                 ? configuredDirectory
                 : Path.Combine(_environment.ContentRootPath, configuredDirectory);
             var videoDirectory = Path.GetFullPath(
-                Path.Combine(serviceDirectory, "generated_videos"));
+                Path.Combine(serviceDirectory, "adaptive_data", "generated_videos"));
             var mediaPath = Path.GetFullPath(Path.Combine(videoDirectory, fileName));
             if (!string.Equals(
                     Path.GetDirectoryName(mediaPath),

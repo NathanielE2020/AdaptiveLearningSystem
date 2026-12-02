@@ -25,11 +25,7 @@
 
 <section class="app-panel">
     <div class="ratio ratio-16x9 bg-dark rounded overflow-hidden">
-        <video id="lessonVideo"
-               controls
-               playsinline
-               preload="metadata"
-               aria-label="Narrated lesson: @Model.Title">
+        <video id="lessonVideo" controls playsinline preload="auto" aria-label="Narrated lesson: @Model.Title">
             <source src="@Url.Action("Stream", new { id = Model.Id })" type="video/mp4" />
             Your browser does not support MP4 video playback.
         </video>
@@ -39,3 +35,20 @@
         Use the player controls to play, pause, adjust volume, or enter full screen.
     </p>
 </section>
+
+@section Scripts {
+    <script>
+        (() => {
+            const video = document.getElementById("lessonVideo");
+            if (!video) return;
+
+            video.addEventListener("error", () => {
+                console.error("Video playback error:", video.error);
+            });
+
+            video.addEventListener("loadedmetadata", () => {
+                console.log("Video metadata loaded:", video.duration);
+            });
+        })();
+    </script>
+}
