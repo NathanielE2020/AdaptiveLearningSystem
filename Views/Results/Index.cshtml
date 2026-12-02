@@ -1,0 +1,60 @@
+@model IEnumerable<QuizAttempt>
+
+@{
+    ViewData["Title"] = "Results";
+}
+
+<div class="page-heading">
+    <div>
+        <p class="text-uppercase text-primary fw-semibold small mb-2">Performance records</p>
+        <h1 class="h2 fw-semibold mb-1">Results</h1>
+        <p class="text-muted mb-0">Review scores, performance levels, and recommendations.</p>
+    </div>
+</div>
+
+<div class="app-panel mt-3">
+    @if (!Model.Any())
+    {
+        <p class="text-muted mb-0">No quiz results have been saved yet.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Quiz</th>
+                        <th>Student</th>
+                        <th>Score</th>
+                        <th>Percentage</th>
+                        <th>Correct</th>
+                        <th>Wrong</th>
+                        <th>Average</th>
+                        <th>Level</th>
+                        <th>Submitted</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var attempt in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@attempt.Quiz?.Title</td>
+                        <td>@attempt.Student?.FullName</td>
+                        <td>@attempt.Score / @attempt.TotalMarks</td>
+                        <td>@attempt.Percentage%</td>
+                        <td class="text-success">@attempt.CorrectAnswers</td>
+                        <td class="text-danger">@attempt.WrongAnswers</td>
+                        <td>@(attempt.Result?.AverageScore ?? attempt.Percentage)%</td>
+                        <td><span class="status-pill">@attempt.PerformanceLevel</span></td>
+                        <td>@attempt.SubmittedAt.ToLocalTime().ToString("g")</td>
+                        <td class="text-end">
+                            <a class="btn btn-outline-primary btn-sm" asp-action="Details" asp-route-id="@attempt.Id">View Result</a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

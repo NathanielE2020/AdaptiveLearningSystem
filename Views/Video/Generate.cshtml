@@ -1,0 +1,165 @@
+@model VideoGenerateViewModel
+@using System.Text.Json
+
+@{
+    ViewData["Title"] = "Generate Video";
+    var hasPdfs = Model.AvailablePdfs.Any();
+    var initialSubtopics = Model.AvailableSubtopicsByPdf.GetValueOrDefault(
+        Model.PdfDocumentId,
+        new List<string>());
+}
+
+<div class="page-heading">
+    <div>
+        <p class="text-uppercase text-primary fw-semibold small mb-2">PDF video lesson</p>
+        <h1 class="h2 fw-semibold mb-1">Generate a Video Lesson</h1>
+        <p class="text-muted mb-0">Turn prepared PDF material into a narrated visual lesson.</p>
+    </div>
+    <a class="btn btn-outline-primary" asp-controller="Pdf" asp-action="Index">View PDFs</a>
+</div>
+
+@if (!hasPdfs)
+{
+    <div class="alert alert-warning mt-3">
+        Upload and prepare a PDF before generating a video.
+    </div>
+}
+
+<form asp-action="Generate" method="post" class="app-panel mt-3">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <div class="mb-3">
+        <label asp-for="PdfDocumentId" class="form-label">Prepared PDF</label>
+        <select asp-for="PdfDocumentId" class="form-select" disabled="@(!hasPdfs)">
+            <option value="">Select material</option>
+            @foreach (var pdf in Model.AvailablePdfs)
+            {
+                <option value="@pdf.Id"
+                        data-source-title="@pdf.Title"
+                        data-topic="@pdf.Course">
+                    @pdf.Title — @pdf.Course
+                </option>
+            }
+        </select>
+        <span asp-validation-for="PdfDocumentId" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Subtopic" class="form-label"></label>
+        <select asp-for="Subtopic" class="form-select" disabled="@(!hasPdfs)">
+            <option value="__random__">Automatic focus selection</option>
+            <option value="__overview__">Comprehensive material overview</option>
+            @foreach (var subtopic in initialSubtopics)
+            {
+                <option value="@subtopic">@subtopic</option>
+            }
+        </select>
+        <div class="form-text">
+            Select an area of study or allow the system to choose a different section of the material.
+        </div>
+        <span asp-validation-for="Subtopic" class="text-danger"></span>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-6">
+            <label for="sourceTitle" class="form-label">PDF title</label>
+            <input id="sourceTitle" class="form-control" readonly />
+        </div>
+        <div class="col-md-6">
+            <label for="sourceTopic" class="form-label">Topic / course</label>
+            <input id="sourceTopic" class="form-control" readonly />
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Title" class="form-label">Video title</label>
+        <input asp-for="Title" class="form-control" readonly />
+        <div class="form-text">The final title includes the selected area of study.</div>
+        <span asp-validation-for="Title" class="text-danger"></span>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label asp-for="Voice" class="form-label">Narrator</label>
+            <select asp-for="Voice" class="form-select">
+                <option value="en-US-JennyNeural">Jenny — US English (recommended)</option>
+                <option value="en-US-GuyNeural">Guy — US English</option>
+                <option value="en-GB-SoniaNeural">Sonia — UK English</option>
+                <option value="en-GB-RyanNeural">Ryan — UK English</option>
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="DurationMinutes" class="form-label"></label>
+            <select asp-for="DurationMinutes" class="form-select">
+                <option value="1">Quick Review — about 1 minute</option>
+                <option value="2">Standard Lesson — about 2 minutes</option>
+                <option value="3">Detailed Study — about 3 minutes</option>
+            </select>
+            <span asp-validation-for="DurationMinutes" class="text-danger"></span>
+        </div>
+    </div>
+
+    <p class="form-text mt-3">Duration is approximate and may vary slightly with the selected narrator and source content.</p>
+    <button type="submit" class="btn btn-primary" disabled="@(!hasPdfs)">Generate Video</button>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const pdfSelect = document.getElementById("PdfDocumentId");
+            const sourceTitle = document.getElementById("sourceTitle");
+            const sourceTopic = document.getElementById("sourceTopic");
+            const videoTitle = document.getElementById("Title");
+            const subtopicSelect = document.getElementById("Subtopic");
+            const subtopicsByPdf = @Html.Raw(JsonSerializer.Serialize(Model.AvailableSubtopicsByPdf));
+            const initialSubtopic = @Html.Raw(JsonSerializer.Serialize(Model.Subtopic));
+
+            function populateSubtopics(selectedValue) {
+                const topics = subtopicsByPdf[pdfSelect.value] ?? [];
+                const choices = [
+                    ["__random__", "Automatic focus selection"],
+                    ["__overview__", "Comprehensive material overview"],
+                    ...topics.map(topic => [topic, topic])
+                ];
+                subtopicSelect.replaceChildren();
+                choices.forEach(([value, label]) => {
+                    const option = document.createElement("option");
+                    option.value = value;
+                    option.textContent = label;
+                    subtopicSelect.appendChild(option);
+                });
+                subtopicSelect.value = choices.some(([value]) => value === selectedValue)
+                    ? selectedValue
+                    : "__random__";
+            }
+
+            function updateVideoTitle() {
+                const option = pdfSelect.options[pdfSelect.selectedIndex];
+                const source = option?.dataset.sourceTitle ?? "";
+                const focus = subtopicSelect.value;
+                if (!source) {
+                    videoTitle.value = "";
+                } else if (focus === "__random__") {
+                    videoTitle.value = `${source}: Automatically Selected Focus`;
+                } else if (focus === "__overview__") {
+                    videoTitle.value = `${source} Video Lesson`;
+                } else {
+                    videoTitle.value = `${source}: ${focus} Video Lesson`;
+                }
+            }
+
+            function updatePdfDetails(selectedSubtopic = "__random__") {
+                const option = pdfSelect.options[pdfSelect.selectedIndex];
+                sourceTitle.value = option?.dataset.sourceTitle ?? "";
+                sourceTopic.value = option?.dataset.topic ?? "";
+                populateSubtopics(selectedSubtopic);
+                updateVideoTitle();
+            }
+
+            pdfSelect?.addEventListener("change", () => updatePdfDetails());
+            subtopicSelect?.addEventListener("change", updateVideoTitle);
+            updatePdfDetails(initialSubtopic);
+        })();
+    </script>
+}

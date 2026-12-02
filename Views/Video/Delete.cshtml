@@ -1,0 +1,55 @@
+@model ContentDeletionViewModel
+
+@{
+    ViewData["Title"] = "Delete Video Lesson";
+}
+
+<div class="app-panel mx-auto" style="max-width: 720px;">
+    <p class="text-uppercase text-danger fw-semibold small mb-2">Permanent action</p>
+    <h1 class="h3">Delete video lesson?</h1>
+    <p class="text-muted">
+        You are about to delete <strong>@Model.Title</strong>.
+    </p>
+
+    @if (Model.LinkedRecordCount > 0 && !Model.IsAdminRemoval)
+    {
+        <div class="alert alert-warning mb-4">
+            This video has linked learning progress and cannot be deleted because student history must be preserved.
+        </div>
+        <a class="btn btn-outline-secondary" asp-action="Watch" asp-route-id="@Model.ContentId">Return to video</a>
+    }
+    else
+    {
+        <div class="alert alert-danger">
+            This removes the video record and generated MP4 file
+            @if (Model.LinkedRecordCount > 0)
+            {
+                <text>, including @Model.LinkedRecordCount linked progress record(s)</text>
+            }.
+            This action cannot be undone.
+        </div>
+        <form asp-action="Delete" asp-route-id="@Model.ContentId" method="post">
+            <input asp-for="ContentId" type="hidden" />
+            @if (Model.IsAdminRemoval)
+            {
+                <div class="mb-3">
+                    <label asp-for="Reason" class="form-label"></label>
+                    <textarea asp-for="Reason"
+                              class="form-control"
+                              rows="4"
+                              placeholder="Explain why this video is being removed."></textarea>
+                    <div class="form-text">
+                        The owner will receive this reason in a notification, and the removal will be recorded in the activity log.
+                    </div>
+                    <span asp-validation-for="Reason" class="text-danger"></span>
+                </div>
+            }
+            <button type="submit" class="btn btn-danger">Delete permanently</button>
+            <a class="btn btn-outline-secondary" asp-action="Watch" asp-route-id="@Model.ContentId">Cancel</a>
+        </form>
+    }
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

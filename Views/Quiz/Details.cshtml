@@ -1,0 +1,90 @@
+@model QuizDetailsViewModel
+
+@{
+    ViewData["Title"] = "Quiz Details";
+    var showAnswers = ViewData["ShowAnswers"] as bool? == true;
+    var quiz = Model.Quiz;
+}
+
+<div class="page-heading">
+    <div>
+        <p class="text-uppercase text-primary fw-semibold small mb-2">Quiz details</p>
+        <h1 class="h2 fw-semibold mb-1">@quiz.Title</h1>
+        <p class="text-muted mb-0">Source: @(quiz.PdfDocument?.Title ?? "Unknown")</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-primary" asp-action="Take" asp-route-id="@quiz.Id">Take Quiz</a>
+        @if (User.IsInRole(ApplicationRoles.Admin))
+        {
+            <a class="btn btn-outline-danger"
+               asp-action="Delete"
+               asp-route-id="@quiz.Id">Remove</a>
+        }
+    </div>
+</div>
+
+<div class="row g-3 mt-2">
+    <div class="col-md-4">
+        <div class="metric-card">
+            <span>Difficulty</span>
+            <strong>@quiz.Difficulty</strong>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="metric-card">
+            <span>Questions</span>
+            <strong>@quiz.Questions.Count</strong>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="metric-card">
+            <span>Attempts</span>
+            <strong>@Model.AttemptCount</strong>
+        </div>
+    </div>
+</div>
+
+<div class="app-panel mt-3">
+    <h2 class="h5">Questions</h2>
+    <div class="vstack gap-3">
+        @foreach (var question in quiz.Questions.OrderBy(item => item.Id))
+        {
+            <div class="question-block">
+                <div class="d-flex justify-content-between gap-3">
+                    <h3 class="h6 mb-2">@question.QuestionText</h3>
+                    <span class="text-muted small">@question.Marks mark(s)</span>
+                </div>
+                @if (question.AnswerOptions.Any())
+                {
+                    <ul class="mb-2">
+                        @foreach (var option in question.AnswerOptions)
+                        {
+                            <li>
+                                @option.OptionText
+                                @if (showAnswers && option.IsCorrect)
+                                {
+                                    <span class="text-success fw-semibold">(correct)</span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+                else
+                {
+                    @if (showAnswers)
+                    {
+                        <p class="text-muted mb-2">Short answer: @question.CorrectAnswer</p>
+                    }
+                    else
+                    {
+                        <p class="text-muted mb-2">Written response required.</p>
+                    }
+                }
+                @if (!string.IsNullOrWhiteSpace(question.Topic))
+                {
+                    <span class="status-pill">@question.Topic</span>
+                }
+            </div>
+        }
+    </div>
+</div>

@@ -1,0 +1,14 @@
+﻿.git/
+.vs/
+.idea/
+**/bin/
+**/obj/
+publish/
+python_ai_service/
+appsettings.json
+appsettings.Development.json
+.env
+.env.*
+secrets.json
+*.user
+*.log

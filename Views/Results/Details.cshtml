@@ -1,0 +1,128 @@
+@model QuizResultViewModel
+
+@{
+    ViewData["Title"] = "Result Details";
+    var attempt = Model.Attempt;
+    var weakTopics = Model.WeakTopics;
+    var strongTopics = Model.StrongTopics;
+}
+
+<div class="page-heading">
+    <div>
+        <p class="text-uppercase text-primary fw-semibold small mb-2">Result details</p>
+        <h1 class="h2 fw-semibold mb-1">@attempt.Quiz?.Title</h1>
+        <p class="text-muted mb-0">Submitted @attempt.SubmittedAt.ToLocalTime().ToString("f")</p>
+    </div>
+    <a class="btn btn-outline-primary" asp-action="Index">All Results</a>
+</div>
+
+<div class="row g-3 mt-2">
+    <div class="col-lg-2 col-md-4">
+        <div class="metric-card">
+            <span>Score</span>
+            <strong>@attempt.Score / @attempt.TotalMarks</strong>
+        </div>
+    </div>
+    <div class="col-lg-2 col-md-4">
+        <div class="metric-card">
+            <span>Percentage</span>
+            <strong>@attempt.Percentage%</strong>
+        </div>
+    </div>
+    <div class="col-lg-2 col-md-4">
+        <div class="metric-card">
+            <span>Correct</span>
+            <strong>@attempt.CorrectAnswers</strong>
+        </div>
+    </div>
+    <div class="col-lg-2 col-md-4">
+        <div class="metric-card">
+            <span>Wrong</span>
+            <strong>@attempt.WrongAnswers</strong>
+        </div>
+    </div>
+    <div class="col-lg-2 col-md-4">
+        <div class="metric-card">
+            <span>Average</span>
+            <strong>@Model.AverageScore%</strong>
+        </div>
+    </div>
+    <div class="col-lg-2 col-md-4">
+        <div class="metric-card">
+            <span>Next Level</span>
+            <strong>@Model.RecommendedDifficulty</strong>
+        </div>
+    </div>
+</div>
+
+<div class="app-panel mt-3">
+    <h2 class="h5">Recommendation</h2>
+    <p class="mb-0">@Model.Recommendation</p>
+</div>
+
+<div class="row g-3 mt-1">
+    <div class="col-md-6">
+        <section class="app-panel h-100">
+            <h2 class="h5 text-danger">Weak Topics</h2>
+            @if (weakTopics.Count == 0)
+            {
+                <p class="text-muted mb-0">No weak topic identified yet.</p>
+            }
+            else
+            {
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach (var topic in weakTopics)
+                    {
+                        <span class="topic-chip topic-chip-weak">@topic</span>
+                    }
+                </div>
+            }
+        </section>
+    </div>
+    <div class="col-md-6">
+        <section class="app-panel h-100">
+            <h2 class="h5 text-success">Strong Topics</h2>
+            @if (strongTopics.Count == 0)
+            {
+                <p class="text-muted mb-0">Complete more questions to establish strong topics.</p>
+            }
+            else
+            {
+                <div class="d-flex flex-wrap gap-2">
+                    @foreach (var topic in strongTopics)
+                    {
+                        <span class="topic-chip topic-chip-strong">@topic</span>
+                    }
+                </div>
+            }
+        </section>
+    </div>
+</div>
+
+<div class="app-panel mt-3">
+    <h2 class="h5">Answer Review</h2>
+    <div class="vstack gap-3">
+        @foreach (var answer in attempt.StudentAnswers.OrderBy(item => item.QuestionId))
+        {
+            var question = answer.Question;
+            var selectedOption = answer.SelectedAnswerOption;
+            <section class="question-block">
+                <div class="d-flex justify-content-between gap-3">
+                    <h3 class="h6 mb-2">@question?.QuestionText</h3>
+                    <span class="@(answer.IsCorrect ? "text-success" : "text-danger") fw-semibold">
+                        @(answer.IsCorrect ? "Correct" : "Incorrect")
+                    </span>
+                </div>
+                @if (selectedOption != null)
+                {
+                    <p class="mb-1"><span class="text-muted">Selected:</span> @selectedOption.OptionText</p>
+                }
+                else if (!string.IsNullOrWhiteSpace(answer.WrittenAnswer))
+                {
+                    <p class="mb-1"><span class="text-muted">Answer:</span> @answer.WrittenAnswer</p>
+                }
+                <p class="mb-0"><span class="text-muted">Correct answer:</span> @question?.CorrectAnswer</p>
+            </section>
+        }
+    </div>
+</div>

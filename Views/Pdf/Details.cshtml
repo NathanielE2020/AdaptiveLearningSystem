@@ -1,0 +1,80 @@
+@model PdfDocument
+
+@{
+    ViewData["Title"] = "Material Details";
+    var content = Model.Status == PdfStatuses.Uploaded
+        ? "Text extraction is in progress. Refresh this page in a moment to view the prepared content."
+        : Model.Status == PdfStatuses.ExtractionFailed
+            ? "Text extraction could not read this document. Upload a valid text-based PDF and try again."
+            : string.IsNullOrWhiteSpace(Model.ExtractedText)
+                ? "This material is not ready for preview."
+                : Model.ExtractedText;
+}
+
+<div class="page-heading">
+    <div>
+        <p class="text-uppercase text-primary fw-semibold small mb-2">Material details</p>
+        <h1 class="h2 fw-semibold mb-1">@Model.Title</h1>
+        <p class="text-muted mb-0">@Model.FileName</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" asp-action="Download" asp-route-id="@Model.Id">Download</a>
+        @if (User.IsInRole(ApplicationRoles.Student) && Model.Status == PdfStatuses.Processed)
+        {
+            <a class="btn btn-primary" asp-controller="Quiz" asp-action="Generate" asp-route-pdfDocumentId="@Model.Id">Create Quiz</a>
+            <a class="btn btn-outline-primary" asp-controller="Video" asp-action="Generate" asp-route-pdfDocumentId="@Model.Id">Create Video</a>
+        }
+        @if (User.IsInRole(ApplicationRoles.Admin) || Model.UploadedById.ToString() == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
+        {
+            <a class="btn btn-outline-danger" asp-action="Delete" asp-route-id="@Model.Id">Delete</a>
+        }
+        @if (User.IsInRole(ApplicationRoles.Admin))
+        {
+            <a class="btn btn-danger" asp-action="RemoveProhibited" asp-route-id="@Model.Id">Remove for policy violation</a>
+        }
+    </div>
+</div>
+
+<div class="row g-3 mt-2">
+    <div class="col-lg-4">
+        <div class="app-panel h-100">
+            <h2 class="h5">Metadata</h2>
+            <dl class="mb-0">
+                <dt>Status</dt>
+                <dd><span class="status-pill">@(Model.Status == PdfStatuses.Uploaded ? "Preparing" : Model.Status)</span></dd>
+                <dt>Course</dt>
+                <dd>@Model.Course</dd>
+                <dt>Description</dt>
+                <dd>@(string.IsNullOrWhiteSpace(Model.Description) ? "No description provided." : Model.Description)</dd>
+                <dt>Uploaded</dt>
+                <dd>@Model.UploadedAt.ToLocalTime().ToString("f")</dd>
+                <dt>Quizzes</dt>
+                <dd>@Model.Quizzes.Count</dd>
+                <dt>Videos</dt>
+                <dd>@(ViewData["VideoCount"] as int? ?? 0)</dd>
+            </dl>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="app-panel h-100">
+            <h2 class="h5">Content Preview</h2>
+            <pre class="text-preview pdf-reader">@content</pre>
+        </div>
+    </div>
+</div>
+
+@if (Model.Quizzes.Any())
+{
+    <div class="app-panel mt-3">
+        <h2 class="h5">Related Quizzes</h2>
+        <div class="list-group list-group-flush">
+            @foreach (var quiz in Model.Quizzes.OrderByDescending(item => item.CreatedAt))
+            {
+                <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center" asp-controller="Quiz" asp-action="Details" asp-route-id="@quiz.Id">
+                    <span>@quiz.Title</span>
+                    <span class="text-muted small">@quiz.CreatedAt.ToLocalTime().ToString("g")</span>
+                </a>
+            }
+        </div>
+    </div>
+}

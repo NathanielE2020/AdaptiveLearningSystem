@@ -1,0 +1,81 @@
+@model VideoIndexViewModel
+
+@{
+    ViewData["Title"] = "Video Lessons";
+    var isStudent = User.IsInRole(ApplicationRoles.Student);
+    var currentUserId = int.Parse(
+        User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "0");
+}
+
+<div class="page-heading">
+    <div>
+        <p class="text-uppercase text-primary fw-semibold small mb-2">Visual learning</p>
+        <h1 class="h2 fw-semibold mb-1">Video Lessons</h1>
+        <p class="text-muted mb-0">Watch narrated lessons generated from prepared PDF material.</p>
+    </div>
+    @if (isStudent)
+    {
+        <a class="btn btn-primary" asp-action="Generate">Generate Video</a>
+    }
+</div>
+
+@if (Model.ActiveJobs.Any())
+{
+    <section class="app-panel mb-4">
+        <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+            <div>
+                <h2 class="h5 mb-1">Active video generation</h2>
+                <p class="text-muted mb-0">Generation continues while you use other pages.</p>
+            </div>
+            <span class="status-pill">@Model.ActiveJobs.Count active</span>
+        </div>
+        <div class="list-group list-group-flush">
+            @foreach (var job in Model.ActiveJobs)
+            {
+                <a class="list-group-item list-group-item-action px-0 d-flex justify-content-between align-items-center gap-3"
+                   asp-action="Status"
+                   asp-route-id="@job.Id">
+                    <span>
+                        <span class="d-block fw-semibold">@job.Title</span>
+                        <span class="small text-muted">@job.Message</span>
+                    </span>
+                    <span class="status-pill flex-shrink-0">@job.State</span>
+                </a>
+            }
+        </div>
+    </section>
+}
+
+@if (!Model.Videos.Any())
+{
+    <div class="app-panel">
+        <p class="text-muted mb-0">No video lessons have been generated yet.</p>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var video in Model.Videos)
+        {
+            <div class="col-md-6 col-xl-4">
+                <article class="app-panel h-100">
+                    <h2 class="h6 fw-semibold mb-3">@video.Title</h2>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a class="btn btn-sm btn-primary"
+                           asp-action="Watch"
+                           asp-route-id="@video.Id">Watch</a>
+                        <a class="btn btn-sm btn-outline-primary"
+                           asp-action="Download"
+                           asp-route-id="@video.Id">Download</a>
+                        @if (User.IsInRole(ApplicationRoles.Admin) || video.CreatedById == currentUserId)
+                        {
+                            <a class="btn btn-sm btn-outline-danger"
+                               asp-action="Delete"
+                               asp-route-id="@video.Id">Delete</a>
+                        }
+                    </div>
+                </article>
+            </div>
+        }
+    </div>
+}

@@ -1,0 +1,43 @@
+@model ProhibitedContentRemovalViewModel
+
+@{
+    ViewData["Title"] = "Remove Prohibited Material";
+}
+
+<div class="app-panel mx-auto" style="max-width: 760px;">
+    <p class="text-uppercase text-danger fw-semibold small mb-2">Administrator policy action</p>
+    <h1 class="h3">Remove prohibited material?</h1>
+    <p>
+        This action is reserved for content that violates institutional or platform policy.
+        It cannot be undone.
+    </p>
+
+    <div class="alert alert-danger">
+        <strong>@Model.Title</strong> and its stored PDF will be removed together with
+        @Model.QuizCount quiz(es), @Model.AttemptCount attempt(s), and @Model.VideoCount video(s),
+        including related answers, results, learning progress, and generated media.
+    </div>
+
+    <dl class="row mb-4">
+        <dt class="col-sm-4">Course</dt>
+        <dd class="col-sm-8">@Model.Course</dd>
+        <dt class="col-sm-4">File</dt>
+        <dd class="col-sm-8">@Model.FileName</dd>
+        <dt class="col-sm-4">Uploaded by</dt>
+        <dd class="col-sm-8">@Model.UploadedBy</dd>
+    </dl>
+
+    <form asp-action="RemoveProhibited" method="post">
+        <input asp-for="PdfDocumentId" type="hidden" />
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+        <div class="mb-3">
+            <label asp-for="Reason" class="form-label fw-semibold"></label>
+            <textarea asp-for="Reason" class="form-control" rows="5"
+                      placeholder="Identify the policy breached and why this material must be removed."></textarea>
+            <span asp-validation-for="Reason" class="text-danger"></span>
+            <div class="form-text">This reason is retained in the administrator audit log.</div>
+        </div>
+        <button type="submit" class="btn btn-danger">Remove material and linked records</button>
+        <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@Model.PdfDocumentId">Cancel</a>
+    </form>
+</div>

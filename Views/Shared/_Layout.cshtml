@@ -1,0 +1,132 @@
+@{
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var isAdmin = User.IsInRole(ApplicationRoles.Admin);
+    var notificationMessage = TempData["Message"] as string;
+    var notificationError = TempData["Error"] as string;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f766e" />
+    <title>@ViewData["Title"] - Adaptive Learning System</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/AdaptiveLearningSystem.styles.css" asp-append-version="true" />
+</head>
+<body class="@(isAuthenticated ? "app-authenticated" : "app-public")">
+    <partial name="_IconSprite" />
+
+    @if (isAuthenticated)
+    {
+        <div class="app-shell">
+            <aside class="app-sidebar d-none d-lg-flex">
+                <a class="app-brand" asp-controller="Dashboard" asp-action="Index" aria-label="Adaptive Learning System dashboard">
+                    <span class="app-brand-mark"><svg class="app-icon" aria-hidden="true"><use href="#icon-brand"></use></svg></span>
+                    <span><strong>Adaptive Learning</strong><small>Learning System</small></span>
+                </a>
+                <partial name="_AppNavigation" />
+                <div class="app-sidebar-user">
+                    <span class="app-avatar"><svg class="app-icon" aria-hidden="true"><use href="#icon-user"></use></svg></span>
+                    <span class="min-w-0"><strong class="text-truncate d-block">@User.Identity?.Name</strong><small>@(isAdmin ? "Administrator" : "Student")</small></span>
+                </div>
+            </aside>
+
+            <div class="offcanvas offcanvas-start app-mobile-sidebar" tabindex="-1" id="mobileSidebar" aria-labelledby="mobileSidebarLabel">
+                <div class="offcanvas-header">
+                    <div class="app-brand mb-0" id="mobileSidebarLabel">
+                        <span class="app-brand-mark"><svg class="app-icon" aria-hidden="true"><use href="#icon-brand"></use></svg></span>
+                        <span><strong>Adaptive Learning</strong><small>Learning System</small></span>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close navigation"></button>
+                </div>
+                <div class="offcanvas-body"><partial name="_AppNavigation" /></div>
+            </div>
+
+            <div class="app-main-column">
+                <header class="app-topbar">
+                    <button class="btn app-menu-button d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-controls="mobileSidebar" aria-label="Open navigation">
+                        <svg class="app-icon" aria-hidden="true"><use href="#icon-menu"></use></svg>
+                    </button>
+                    <div class="ms-auto d-flex align-items-center gap-2">
+                        @await Component.InvokeAsync("NotificationMenu")
+                        <span class="app-role-badge">@(isAdmin ? "Admin" : "Student")</span>
+                        <span class="d-none d-sm-inline small fw-semibold">@User.Identity?.Name</span>
+                        <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                            <button type="submit" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1">
+                                <svg class="app-icon" aria-hidden="true"><use href="#icon-logout"></use></svg>
+                                <span class="d-none d-sm-inline">Logout</span>
+                            </button>
+                        </form>
+                    </div>
+                </header>
+
+                <main role="main" class="app-content container-fluid">@RenderBody()</main>
+                <footer class="app-footer">&copy; @DateTime.Now.Year Adaptive Learning System</footer>
+            </div>
+        </div>
+    }
+    else
+    {
+        <header>
+            <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom app-navbar">
+                <div class="container">
+                    <a class="navbar-brand app-public-brand" asp-controller="Home" asp-action="Index">
+                        <span class="app-brand-mark"><svg class="app-icon" aria-hidden="true"><use href="#icon-brand"></use></svg></span>
+                        <span>Adaptive Learning System</span>
+                    </a>
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#publicNavbar" aria-controls="publicNavbar" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+                    <div class="collapse navbar-collapse" id="publicNavbar">
+                        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                            <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="About">About</a></li>
+                            <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Contact">Contact</a></li>
+                        </ul>
+                        <div class="d-flex gap-2">
+                            <a class="btn btn-outline-primary btn-sm" asp-controller="Account" asp-action="Login">Login</a>
+                            <a class="btn btn-primary btn-sm" asp-controller="Account" asp-action="Register">Register</a>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+        </header>
+        <main role="main" class="container py-4">@RenderBody()</main>
+        <footer class="public-footer border-top text-muted"><div class="container">&copy; @DateTime.Now.Year Adaptive Learning System</div></footer>
+    }
+
+    <div class="toast-container position-fixed top-0 end-0 p-3 app-toast-container" aria-live="polite" aria-atomic="true">
+        @if (!string.IsNullOrWhiteSpace(notificationMessage))
+        {
+            <div class="toast app-toast app-toast-success" role="status" data-app-toast data-bs-delay="5000">
+                <div class="toast-header">
+                    <svg class="app-icon text-success me-2" aria-hidden="true"><use href="#icon-bell"></use></svg>
+                    <strong class="me-auto">Success</strong><button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close notification"></button>
+                </div>
+                <div class="toast-body">@notificationMessage</div>
+            </div>
+        }
+        @if (!string.IsNullOrWhiteSpace(notificationError))
+        {
+            <div class="toast app-toast app-toast-error" role="alert" data-app-toast data-bs-delay="8000">
+                <div class="toast-header">
+                    <svg class="app-icon text-danger me-2" aria-hidden="true"><use href="#icon-bell"></use></svg>
+                    <strong class="me-auto">Action required</strong><button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close notification"></button>
+                </div>
+                <div class="toast-body">@notificationError</div>
+            </div>
+        }
+    </div>
+
+    <div id="appLoading" class="app-loading" role="status" aria-live="polite" aria-hidden="true">
+        <div class="app-loading-card">
+            <svg class="app-icon app-spinner" aria-hidden="true"><use href="#icon-spinner"></use></svg>
+            <span>Loading…</span>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

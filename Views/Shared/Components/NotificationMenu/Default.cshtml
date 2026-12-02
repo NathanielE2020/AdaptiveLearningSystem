@@ -1,0 +1,10 @@
+@model NotificationMenuViewModel
+
+<a class="app-notification-link" asp-controller="Notification" asp-action="Index"
+   aria-label="Notifications@(Model.UnreadCount > 0 ? $", {Model.UnreadCount} unread" : string.Empty)">
+    <svg class="app-icon" aria-hidden="true"><use href="#icon-bell"></use></svg>
+    @if (Model.UnreadCount > 0)
+    {
+        <span class="app-notification-count">@(Model.UnreadCount > 99 ? "99+" : Model.UnreadCount)</span>
+    }
+</a>

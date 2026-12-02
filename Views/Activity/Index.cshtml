@@ -1,0 +1,49 @@
+@model IEnumerable<ActivityLog>
+
+@{
+    ViewData["Title"] = "System Activity";
+}
+
+<div class="page-heading">
+    <div>
+        <p class="text-uppercase text-primary fw-semibold small mb-2">Administration</p>
+        <h1 class="h2 fw-semibold mb-1">System Activity</h1>
+        <p class="text-muted mb-0">Review recent authenticated activity across the learning platform.</p>
+    </div>
+    <a class="btn btn-outline-primary" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+</div>
+
+<div class="app-panel">
+    @if (!Model.Any())
+    {
+        <p class="text-muted mb-0">No activity has been recorded yet.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>User</th>
+                        <th>Role</th>
+                        <th>Activity</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var activity in Model)
+                {
+                    <tr>
+                        <td class="text-nowrap">@activity.CreatedAt.ToLocalTime().ToString("g")</td>
+                        <td>@(activity.User?.FullName ?? "Unknown")</td>
+                        <td>@(activity.User?.Role ?? "Unknown")</td>
+                        <td class="fw-semibold">@activity.Action</td>
+                        <td>@activity.Details</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

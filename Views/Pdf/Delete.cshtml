@@ -1,0 +1,31 @@
+@model PdfDeleteViewModel
+
+@{
+    ViewData["Title"] = "Delete Academic PDF";
+}
+
+<div class="app-panel mx-auto" style="max-width: 720px;">
+    <p class="text-uppercase text-danger fw-semibold small mb-2">Permanent action</p>
+    <h1 class="h3">Delete academic PDF?</h1>
+    <p class="text-muted">You are about to delete <strong>@Model.Title</strong> from <strong>@Model.Course</strong>.</p>
+
+    @if (Model.QuizCount > 0 || Model.VideoCount > 0)
+    {
+        <div class="alert alert-warning mb-4">
+            This PDF has @Model.QuizCount linked quiz(es) and @Model.VideoCount linked video(s). It cannot be deleted because learning history must be preserved.
+        </div>
+        @if (User.IsInRole(ApplicationRoles.Admin))
+        {
+            <a class="btn btn-danger" asp-action="RemoveProhibited" asp-route-id="@Model.Id">Review policy removal</a>
+        }
+        <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@Model.Id">Return to details</a>
+    }
+    else
+    {
+        <div class="alert alert-danger">This removes the stored file and extracted text. This action cannot be undone.</div>
+        <form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+            <button type="submit" class="btn btn-danger">Delete permanently</button>
+            <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@Model.Id">Cancel</a>
+        </form>
+    }
+</div>

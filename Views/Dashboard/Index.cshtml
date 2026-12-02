@@ -1,0 +1,223 @@
+@model DashboardViewModel
+@using System.Text.Json
+
+@{
+    ViewData["Title"] = Model.IsAdmin ? "Admin Dashboard" : "Student Dashboard";
+}
+
+<div class="page-heading">
+    <div>
+        <p class="text-uppercase text-primary fw-semibold small mb-2">@(Model.IsAdmin ? "System overview" : "My learning overview")</p>
+        <h1 class="h2 fw-semibold mb-1">@(Model.IsAdmin ? "Admin Dashboard" : "Student Dashboard")</h1>
+        <p class="text-muted mb-0">Welcome, @Model.DisplayName.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        @if (Model.IsAdmin)
+        {
+            <a class="btn btn-primary" asp-controller="Activity" asp-action="Index">View Activity</a>
+            <a class="btn btn-outline-primary" asp-controller="Results" asp-action="Index">Monitor Results</a>
+        }
+        else
+        {
+            <a class="btn btn-primary" asp-controller="Pdf" asp-action="Upload">Upload PDF</a>
+            <a class="btn btn-outline-primary" asp-controller="Quiz" asp-action="Generate">Generate Quiz</a>
+            <a class="btn btn-outline-primary" asp-controller="Video" asp-action="Generate">Generate Video</a>
+        }
+    </div>
+</div>
+
+@if (Model.IsAdmin && Model.Admin is { } admin)
+{
+    <div class="row g-3 mt-2">
+        <div class="col-6 col-lg-3"><div class="metric-card"><span>Users</span><strong>@admin.UserCount</strong></div></div>
+        <div class="col-6 col-lg-3"><div class="metric-card"><span>PDFs</span><strong>@admin.PdfCount</strong></div></div>
+        <div class="col-6 col-lg-3"><div class="metric-card"><span>Videos</span><strong>@admin.VideoCount</strong></div></div>
+        <div class="col-6 col-lg-3"><div class="metric-card"><span>Average Score</span><strong>@admin.AverageScore%</strong></div></div>
+    </div>
+
+    <div class="row g-3 mt-1">
+        <div class="col-lg-8">
+            <section class="app-panel h-100">
+                <h2 class="h5 mb-1">Average Quiz Scores</h2>
+                <p class="small text-muted">Monthly system-wide average for the last six months.</p>
+                <div class="dashboard-chart"><canvas id="adminScoreChart" aria-label="Monthly average quiz score chart"></canvas></div>
+            </section>
+        </div>
+        <div class="col-lg-4">
+            <section class="app-panel h-100">
+                <h2 class="h5 mb-1">Users by Role</h2>
+                <p class="small text-muted">Current account distribution.</p>
+                <div class="dashboard-chart"><canvas id="adminRoleChart" aria-label="Users by role chart"></canvas></div>
+            </section>
+        </div>
+    </div>
+
+    <div class="row g-3 mt-1">
+        <div class="col-lg-7">
+            <section class="app-panel h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h5 mb-0">Recent Users</h2>
+                    <span class="status-pill">@admin.UserCount total</span>
+                </div>
+                @if (!admin.RecentUsers.Any())
+                {
+                    <p class="text-muted mb-0">No users have registered yet.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead><tr><th>Name</th><th>Role</th><th>Joined</th></tr></thead>
+                            <tbody>
+                            @foreach (var user in admin.RecentUsers)
+                            {
+                                <tr>
+                                    <td><div class="fw-semibold">@user.FullName</div><div class="small text-muted">@user.Email</div></td>
+                                    <td><span class="status-pill">@user.Role</span></td>
+                                    <td>@user.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+        </div>
+        <div class="col-lg-5">
+            <section class="app-panel h-100">
+                <h2 class="h5 mb-1">Learning Content</h2>
+                <p class="small text-muted">PDF, quiz, and generated-video totals.</p>
+                <div class="dashboard-chart"><canvas id="adminContentChart" aria-label="Learning content chart"></canvas></div>
+            </section>
+        </div>
+    </div>
+
+    <script id="admin-score-data" type="application/json">@Html.Raw(JsonSerializer.Serialize(admin.AverageScoreChart))</script>
+    <script id="admin-role-data" type="application/json">@Html.Raw(JsonSerializer.Serialize(admin.UserRoleChart))</script>
+    <script id="admin-content-data" type="application/json">@Html.Raw(JsonSerializer.Serialize(admin.ContentChart))</script>
+}
+else if (Model.Student is { } student)
+{
+    <div class="row g-3 mt-2">
+        <div class="col-6 col-lg-3"><div class="metric-card"><span>Average Score</span><strong>@student.AverageScore%</strong></div></div>
+        <div class="col-6 col-lg-3"><div class="metric-card"><span>Completed Quizzes</span><strong>@student.CompletedQuizCount</strong></div></div>
+        <div class="col-6 col-lg-3"><div class="metric-card"><span>Overall Progress</span><strong>@student.OverallProgress%</strong></div></div>
+        <div class="col-6 col-lg-3"><div class="metric-card"><span>Weak Topics</span><strong>@student.WeakTopics.Count</strong></div></div>
+    </div>
+
+    <div class="row g-3 mt-1">
+        <div class="col-lg-8">
+            <section class="app-panel h-100">
+                <h2 class="h5 mb-1">Progress Chart</h2>
+                <p class="small text-muted">Your last ten quiz scores.</p>
+                @if (student.ProgressChart.Any())
+                {
+                    <div class="dashboard-chart"><canvas id="studentProgressChart" aria-label="Student quiz progress chart"></canvas></div>
+                }
+                else
+                {
+                    <div class="dashboard-empty">Complete a quiz to begin your progress chart.</div>
+                }
+            </section>
+        </div>
+        <div class="col-lg-4">
+            <section class="app-panel h-100">
+                <h2 class="h5">Weak Topics</h2>
+                @if (!student.WeakTopics.Any())
+                {
+                    <p class="text-muted mb-0">No weak topics identified. Keep learning!</p>
+                }
+                else
+                {
+                    <div class="list-group list-group-flush">
+                    @foreach (var topic in student.WeakTopics)
+                    {
+                        <div class="list-group-item px-0">
+                            <div class="d-flex justify-content-between gap-2"><span class="fw-semibold">@topic.Topic</span><span class="text-danger fw-semibold">@topic.Accuracy%</span></div>
+                            <div class="progress mt-2" role="progressbar" aria-label="@topic.Topic accuracy" aria-valuenow="@topic.Accuracy" aria-valuemin="0" aria-valuemax="100">
+                                <div class="progress-bar bg-danger" style="width: @topic.Accuracy%"></div>
+                            </div>
+                            <div class="small text-muted mt-1">@topic.CorrectAnswers correct, @topic.WrongAnswers wrong</div>
+                        </div>
+                    }
+                    </div>
+                }
+            </section>
+        </div>
+    </div>
+
+    <div class="row g-3 mt-1">
+        <div class="col-lg-4">
+            <section class="app-panel h-100">
+                <h2 class="h5">Recent PDFs</h2>
+                @if (!student.RecentPdfs.Any())
+                {
+                    <p class="text-muted mb-0">No PDFs are available yet.</p>
+                }
+                else
+                {
+                    <div class="list-group list-group-flush">
+                    @foreach (var pdf in student.RecentPdfs)
+                    {
+                        <a class="list-group-item list-group-item-action px-0" asp-controller="Pdf" asp-action="Details" asp-route-id="@pdf.Id">
+                            <div class="fw-semibold">@pdf.Title</div>
+                            <div class="small text-muted">@pdf.Course · @pdf.UploadedAt.ToLocalTime().ToString("dd MMM yyyy")</div>
+                        </a>
+                    }
+                    </div>
+                }
+            </section>
+        </div>
+        <div class="col-lg-4">
+            <section class="app-panel h-100">
+                <h2 class="h5">Quiz Scores</h2>
+                @if (!student.RecentQuizScores.Any())
+                {
+                    <p class="text-muted mb-0">You have not completed a quiz yet.</p>
+                }
+                else
+                {
+                    <div class="list-group list-group-flush">
+                    @foreach (var attempt in student.RecentQuizScores)
+                    {
+                        <a class="list-group-item list-group-item-action px-0" asp-controller="Results" asp-action="Details" asp-route-id="@attempt.Id">
+                            <div class="d-flex justify-content-between gap-2"><span class="fw-semibold">@(attempt.Quiz?.Title ?? "Quiz")</span><span class="status-pill">@attempt.Percentage%</span></div>
+                            <div class="small text-muted">@attempt.PerformanceLevel · @attempt.SubmittedAt.ToLocalTime().ToString("dd MMM yyyy")</div>
+                        </a>
+                    }
+                    </div>
+                }
+            </section>
+        </div>
+        <div class="col-lg-4">
+            <section class="app-panel h-100">
+                <h2 class="h5">Generated Videos</h2>
+                @if (!student.GeneratedVideos.Any())
+                {
+                    <p class="text-muted mb-0">No generated videos are published yet.</p>
+                }
+                else
+                {
+                    <div class="list-group list-group-flush">
+                    @foreach (var video in student.GeneratedVideos)
+                    {
+                        <a class="list-group-item list-group-item-action px-0"
+                           asp-controller="Video"
+                           asp-action="Watch"
+                           asp-route-id="@video.Id">
+                            <div class="fw-semibold">@video.Title</div>
+                            <div class="small text-muted">@(video.Topic?.Name ?? "General") · @video.DurationMinutes min</div>
+                        </a>
+                    }
+                    </div>
+                }
+            </section>
+        </div>
+    </div>
+
+    <script id="student-progress-data" type="application/json">@Html.Raw(JsonSerializer.Serialize(student.ProgressChart))</script>
+}
+
+@section Scripts {
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+}

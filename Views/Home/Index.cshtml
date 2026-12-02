@@ -1,0 +1,54 @@
+@{
+    ViewData["Title"] = "Home";
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var isAdmin = User.IsInRole(ApplicationRoles.Admin);
+}
+
+<section class="app-hero">
+    <div>
+        <p class="text-uppercase text-primary fw-semibold small mb-2">Academic learning workspace</p>
+        <h1 class="display-5 fw-semibold mb-3">Study materials, practice quizzes, and progress records in one place.</h1>
+        <p class="lead text-muted mb-4">A focused environment for managing course documents, preparing assessments, and reviewing performance.</p>
+        <div class="d-flex flex-wrap gap-2">
+            @if (isAuthenticated)
+            {
+                @if (isAdmin)
+                {
+                    <a class="btn btn-primary btn-lg" asp-controller="Dashboard" asp-action="Index">Open Dashboard</a>
+                    <a class="btn btn-outline-primary btn-lg" asp-controller="Activity" asp-action="Index">Monitor Activity</a>
+                }
+                else
+                {
+                    <a class="btn btn-primary btn-lg" asp-controller="Pdf" asp-action="Upload">Upload PDF</a>
+                    <a class="btn btn-outline-primary btn-lg" asp-controller="Dashboard" asp-action="Index">Continue Learning</a>
+                }
+            }
+            else
+            {
+                <a class="btn btn-primary btn-lg" asp-controller="Account" asp-action="Register">Create Account</a>
+                <a class="btn btn-outline-primary btn-lg" asp-controller="Account" asp-action="Login">Login</a>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="row g-3 mt-4">
+    <div class="col-md-4">
+        <div class="feature-card">
+            <h2 class="h5">Materials</h2>
+            <p class="text-muted mb-0">Keep course documents organized and ready for assessment.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="feature-card">
+            <h2 class="h5">Practice</h2>
+            <p class="text-muted mb-0">Work with structured quizzes built from selected study content.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="feature-card">
+            <h2 class="h5">Progress</h2>
+            <p class="text-muted mb-0">Review scores, performance levels, and recommended next steps.</p>
+        </div>
+    </div>
+</section>

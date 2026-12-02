@@ -1,0 +1,42 @@
+@model ContentDeletionViewModel
+
+@{
+    ViewData["Title"] = "Remove Quiz";
+}
+
+<div class="app-panel mx-auto" style="max-width: 720px;">
+    <p class="text-uppercase text-danger fw-semibold small mb-2">Administrator action</p>
+    <h1 class="h3">Remove quiz?</h1>
+    <p class="text-muted">
+        You are about to remove <strong>@Model.Title</strong>, owned by
+        <strong>@Model.OwnerName</strong>.
+    </p>
+
+    <div class="alert alert-danger">
+        This permanently removes the quiz, its questions, and
+        @Model.LinkedRecordCount attempt(s), including their results.
+    </div>
+
+    <form asp-action="Delete" asp-route-id="@Model.ContentId" method="post">
+        <input asp-for="ContentId" type="hidden" />
+        <div class="mb-3">
+            <label asp-for="Reason" class="form-label"></label>
+            <textarea asp-for="Reason"
+                      class="form-control"
+                      rows="4"
+                      placeholder="Explain why this quiz is being removed."></textarea>
+            <div class="form-text">
+                The owner will receive this reason in a notification, and the removal will be recorded in the activity log.
+            </div>
+            <span asp-validation-for="Reason" class="text-danger"></span>
+        </div>
+        <button type="submit" class="btn btn-danger">Remove permanently</button>
+        <a class="btn btn-outline-secondary"
+           asp-action="Details"
+           asp-route-id="@Model.ContentId">Cancel</a>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

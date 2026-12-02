@@ -1,0 +1,71 @@
+@model IEnumerable<PdfDocument>
+
+@{
+    ViewData["Title"] = "Materials";
+    var isAdmin = User.IsInRole(ApplicationRoles.Admin);
+}
+
+<div class="page-heading">
+    <div>
+        <p class="text-uppercase text-primary fw-semibold small mb-2">Study materials</p>
+        <h1 class="h2 fw-semibold mb-1">Material Library</h1>
+        <p class="text-muted mb-0">Browse prepared learning material and manage your own uploads.</p>
+    </div>
+    @if (!isAdmin)
+    {
+        <a class="btn btn-primary" asp-action="Upload">Upload Material</a>
+    }
+</div>
+
+<div class="app-panel mt-3">
+    @if (!Model.Any())
+    {
+        <p class="text-muted mb-0">No materials have been uploaded yet.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Course</th>
+                        <th>File</th>
+                        <th>Status</th>
+                        <th>Owner</th>
+                        <th>Uploaded</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var pdf in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@pdf.Title</td>
+                        <td>@pdf.Course</td>
+                        <td>@pdf.FileName</td>
+                        <td><span class="status-pill">@(pdf.Status == PdfStatuses.Uploaded ? "Preparing" : pdf.Status)</span></td>
+                        <td>@(pdf.UploadedBy?.FullName ?? "Unknown")</td>
+                        <td>@pdf.UploadedAt.ToLocalTime().ToString("g")</td>
+                        <td class="text-end">
+                            <div class="btn-group btn-group-sm">
+                                <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@pdf.Id">Details</a>
+                                <a class="btn btn-outline-secondary" asp-action="Download" asp-route-id="@pdf.Id">Download</a>
+                                @if (!isAdmin && pdf.Status == PdfStatuses.Processed)
+                                {
+                                    <a class="btn btn-primary" asp-controller="Quiz" asp-action="Generate" asp-route-pdfDocumentId="@pdf.Id">Create Quiz</a>
+                                    <a class="btn btn-outline-primary" asp-controller="Video" asp-action="Generate" asp-route-pdfDocumentId="@pdf.Id">Create Video</a>
+                                }
+                                @if (isAdmin || pdf.UploadedById.ToString() == User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
+                                {
+                                    <a class="btn btn-outline-danger" asp-action="Delete" asp-route-id="@pdf.Id">Delete</a>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

@@ -1,0 +1,52 @@
+bin/
+obj/
+.vs/
+*.user
+Logs/
+App_Data/DataProtectionKeys/
+App_Data/*.db
+App_Data/*.sqlite
+App_Data/*.db-shm
+App_Data/*.db-wal
+App_Data/*.sqlite-shm
+App_Data/*.sqlite-wal
+python_ai_service/__pycache__/
+python_ai_service/logs/
+python_ai_service/generated_videos/
+python_ai_service/.venv/
+*.pyc
+
+# Sensitive configuration
+appsettings.json
+appsettings.Development.json
+.env
+.env.*
+!.env.example
+secrets.json
+
+# Database backups
+*.bak
+*.bacpac
+*.mdf
+*.ldf
+
+# Build output
+bin/
+obj/
+publish/
+.vs/
+.idea/
+
+# Python environments and cache
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Logs and temporary files
+*.log
+logs/
+Logs/
+
+# Python service is hosted separately
+python_ai_service/

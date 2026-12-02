@@ -1,0 +1,95 @@
+@model VideoJobStatusViewModel
+
+@{
+    ViewData["Title"] = "Generating Video";
+}
+
+<div class="page-heading">
+    <div>
+        <p class="text-uppercase text-primary fw-semibold small mb-2">Video generation</p>
+        <h1 class="h2 fw-semibold mb-1">@Model.Title</h1>
+        <p class="text-muted mb-0">You may leave this page and return to Video Lessons later.</p>
+    </div>
+    <a class="btn btn-outline-primary" asp-action="Index">Video Lessons</a>
+</div>
+
+<section class="app-panel video-job-status"
+         id="videoJobStatus"
+         data-status-url="@Url.Action("StatusData", new { id = Model.JobId })">
+    <div class="d-flex align-items-center gap-3">
+        <div class="spinner-border text-primary" id="videoJobSpinner" role="status">
+            <span class="visually-hidden">Generating video</span>
+        </div>
+        <div>
+            <h2 class="h5 mb-1" id="videoJobState">Queued</h2>
+            <p class="text-muted mb-0" id="videoJobMessage">Your video is waiting to be generated.</p>
+        </div>
+    </div>
+    <div class="progress mt-4" id="videoJobProgress" aria-label="Video generation in progress">
+        <div class="progress-bar progress-bar-striped progress-bar-animated w-100"></div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mt-4">
+        <a class="btn btn-primary d-none"
+           id="videoJobLink"
+           target="_blank"
+           rel="noopener noreferrer">Watch Video</a>
+        <a class="btn btn-outline-primary d-none"
+           id="videoJobDownload">Download Video</a>
+        <a class="btn btn-outline-danger d-none"
+           id="videoJobRetry"
+           asp-action="Generate"
+           asp-route-pdfDocumentId="@Model.PdfDocumentId">Retry Generation</a>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        (() => {
+            const container = document.getElementById("videoJobStatus");
+            const state = document.getElementById("videoJobState");
+            const message = document.getElementById("videoJobMessage");
+            const spinner = document.getElementById("videoJobSpinner");
+            const progress = document.getElementById("videoJobProgress");
+            const link = document.getElementById("videoJobLink");
+            const download = document.getElementById("videoJobDownload");
+            const retry = document.getElementById("videoJobRetry");
+
+            async function refreshStatus() {
+                try {
+                    const response = await fetch(container.dataset.statusUrl, { appNoLoading: true });
+                    if (!response.ok) throw new Error("Status request failed.");
+                    const job = await response.json();
+                    state.textContent = job.state;
+                    message.textContent = job.message;
+
+                    if (job.state === "Completed") {
+                        spinner.classList.add("d-none");
+                        progress.classList.add("d-none");
+                        link.href = job.watchUrl || job.videoUrl;
+                        link.classList.remove("d-none");
+                        if (job.downloadUrl) {
+                            download.href = job.downloadUrl;
+                            download.classList.remove("d-none");
+                        }
+                        return;
+                    }
+
+                    if (job.state === "Failed") {
+                        spinner.classList.add("d-none");
+                        progress.classList.add("d-none");
+                        state.classList.add("text-danger");
+                        retry.classList.remove("d-none");
+                        return;
+                    }
+
+                    window.setTimeout(refreshStatus, 2000);
+                } catch {
+                    message.textContent = "Unable to refresh the status. The job may still be running.";
+                    window.setTimeout(refreshStatus, 5000);
+                }
+            }
+
+            refreshStatus();
+        })();
+    </script>
+}

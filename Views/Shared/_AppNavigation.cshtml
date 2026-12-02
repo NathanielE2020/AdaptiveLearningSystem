@@ -1,0 +1,54 @@
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    var isAdmin = User.IsInRole(ApplicationRoles.Admin);
+}
+
+<nav class="app-side-nav" aria-label="Application navigation">
+    <a class="app-side-link @(controller == "Dashboard" ? "active" : null)" asp-controller="Dashboard" asp-action="Index">
+        <svg class="app-icon" aria-hidden="true"><use href="#icon-dashboard"></use></svg>
+        <span>Dashboard</span>
+    </a>
+    <a class="app-side-link @(controller == "Pdf" ? "active" : null)" asp-controller="Pdf" asp-action="Index">
+        <svg class="app-icon" aria-hidden="true"><use href="#icon-file"></use></svg>
+        <span>Academic PDFs</span>
+    </a>
+    @if (!isAdmin)
+    {
+        <a class="app-side-link" asp-controller="Pdf" asp-action="Upload">
+            <svg class="app-icon" aria-hidden="true"><use href="#icon-upload"></use></svg>
+            <span>Upload PDF</span>
+        </a>
+    }
+    <a class="app-side-link @(controller == "Quiz" ? "active" : null)" asp-controller="Quiz" asp-action="Index">
+        <svg class="app-icon" aria-hidden="true"><use href="#icon-quiz"></use></svg>
+        <span>Quizzes</span>
+    </a>
+    <a class="app-side-link @(controller == "Video" ? "active" : null)" asp-controller="Video" asp-action="Index">
+        <svg class="app-icon" aria-hidden="true"><use href="#icon-video"></use></svg>
+        <span>Video Lessons</span>
+    </a>
+    <a class="app-side-link @(controller == "Results" ? "active" : null)" asp-controller="Results" asp-action="Index">
+        <svg class="app-icon" aria-hidden="true"><use href="#icon-results"></use></svg>
+        <span>Results</span>
+    </a>
+    <a class="app-side-link @(controller == "Notification" ? "active" : null)" asp-controller="Notification" asp-action="Index">
+        <svg class="app-icon" aria-hidden="true"><use href="#icon-bell"></use></svg>
+        <span>Notifications</span>
+    </a>
+    @if (isAdmin)
+    {
+        <a class="app-side-link @(controller == "Activity" ? "active" : null)" asp-controller="Activity" asp-action="Index">
+            <svg class="app-icon" aria-hidden="true"><use href="#icon-activity"></use></svg>
+            <span>System Activity</span>
+        </a>
+    }
+    <div class="app-side-divider"></div>
+    <a class="app-side-link @(controller == "Home" && ViewContext.RouteData.Values["action"]?.ToString() == "About" ? "active" : null)" asp-controller="Home" asp-action="About">
+        <svg class="app-icon" aria-hidden="true"><use href="#icon-info"></use></svg>
+        <span>About</span>
+    </a>
+    <a class="app-side-link @(controller == "Home" && ViewContext.RouteData.Values["action"]?.ToString() == "Contact" ? "active" : null)" asp-controller="Home" asp-action="Contact">
+        <svg class="app-icon" aria-hidden="true"><use href="#icon-contact"></use></svg>
+        <span>Contact</span>
+    </a>
+</nav>

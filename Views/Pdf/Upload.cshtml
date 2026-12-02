@@ -1,0 +1,49 @@
+@model PdfUploadViewModel
+
+@{
+    ViewData["Title"] = "Upload Material";
+}
+
+<div class="page-heading">
+    <div>
+        <p class="text-uppercase text-primary fw-semibold small mb-2">Study material</p>
+        <h1 class="h2 fw-semibold mb-1">Upload Material</h1>
+        <p class="text-muted mb-0">Upload a PDF and prepare it for quizzes and narrated video lessons.</p>
+    </div>
+    <a class="btn btn-outline-primary" asp-action="Index">View Materials</a>
+</div>
+
+<form asp-action="Upload" method="post" enctype="multipart/form-data" class="app-panel mt-3">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <div class="mb-3">
+        <label asp-for="Title" class="form-label"></label>
+        <input asp-for="Title" class="form-control" placeholder="Example: Biology Chapter 4" />
+        <span asp-validation-for="Title" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Course" class="form-label"></label>
+        <input asp-for="Course" class="form-control" placeholder="Example: Introduction to Biology" />
+        <span asp-validation-for="Course" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Description" class="form-label"></label>
+        <textarea asp-for="Description" class="form-control" rows="3" placeholder="Briefly describe this academic material."></textarea>
+        <span asp-validation-for="Description" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="PdfFile" class="form-label">PDF document</label>
+        <input asp-for="PdfFile" class="form-control" type="file" accept="application/pdf,.pdf" />
+        <div class="form-text">Allowed extension: .pdf. Maximum file size: @UploadLimits.MaxPdfMegabytes MB.</div>
+        <span asp-validation-for="PdfFile" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Upload Material</button>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

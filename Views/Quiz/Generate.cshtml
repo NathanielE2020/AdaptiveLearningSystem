@@ -1,0 +1,60 @@
+@model QuizGenerateViewModel
+
+@{
+    ViewData["Title"] = "Create Quiz";
+    var hasPdfs = Model.AvailablePdfs.Any();
+}
+
+<div class="page-heading">
+    <div>
+        <p class="text-uppercase text-primary fw-semibold small mb-2">Assessment builder</p>
+        <h1 class="h2 fw-semibold mb-1">Create Quiz</h1>
+        <p class="text-muted mb-0">Select any prepared PDF and choose a difficulty level for your practice quiz.</p>
+    </div>
+    <a class="btn btn-outline-primary" asp-controller="Pdf" asp-action="Index">View Materials</a>
+</div>
+
+@if (!hasPdfs)
+{
+    <div class="alert alert-warning mt-3">
+        Upload and prepare a document before creating a quiz.
+    </div>
+}
+
+<form asp-action="Generate" method="post" class="app-panel mt-3">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+    <div class="mb-3">
+        <label asp-for="PdfDocumentId" class="form-label">Prepared material</label>
+        <select asp-for="PdfDocumentId" class="form-select" disabled="@(!hasPdfs)">
+            <option value="">Select material</option>
+            @foreach (var pdf in Model.AvailablePdfs)
+            {
+                <option value="@pdf.Id">@pdf.Title</option>
+            }
+        </select>
+        <span asp-validation-for="PdfDocumentId" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Title" class="form-label">Quiz title</label>
+        <input asp-for="Title" class="form-control" />
+        <span asp-validation-for="Title" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Difficulty" class="form-label"></label>
+        <select asp-for="Difficulty" class="form-select">
+            <option value="Easy">Easy</option>
+            <option value="Medium">Medium</option>
+            <option value="Hard">Hard</option>
+        </select>
+        <span asp-validation-for="Difficulty" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary" disabled="@(!hasPdfs)">Create Quiz</button>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

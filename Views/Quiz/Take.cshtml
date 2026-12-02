@@ -1,0 +1,84 @@
+@model QuizTakeViewModel
+
+@{
+    ViewData["Title"] = "Take Quiz";
+}
+
+<div class="page-heading">
+    <div>
+        <p class="text-uppercase text-primary fw-semibold small mb-2">@Model.Difficulty</p>
+        <h1 class="h2 fw-semibold mb-1">@Model.Title</h1>
+        <p class="text-muted mb-0">Answer each question and submit to store your result.</p>
+    </div>
+</div>
+
+<form asp-action="Submit" method="post" class="app-panel mt-3" id="quizForm">
+    <input type="hidden" name="QuizId" value="@Model.QuizId" />
+    <input type="hidden" name="SubmissionToken" value="@Model.SubmissionToken" />
+
+    <div asp-validation-summary="All" class="alert alert-danger" role="alert"></div>
+
+    <div class="vstack gap-4">
+        @foreach (var question in Model.Questions)
+        {
+            <section class="question-block">
+                <div class="d-flex justify-content-between gap-3 mb-2">
+                    <h2 class="h5 mb-0">@question.QuestionText</h2>
+                    <span class="text-muted small">@question.Marks mark(s)</span>
+                </div>
+
+                @if (question.QuestionType.Equals("MCQ", StringComparison.OrdinalIgnoreCase) ||
+                     question.QuestionType.Equals("TrueFalse", StringComparison.OrdinalIgnoreCase))
+                {
+                    <div class="vstack gap-2">
+                        @foreach (var option in question.AnswerOptions)
+                        {
+                            var isSelected =
+                                Model.SelectedOptions.TryGetValue(question.Id, out var selectedOptionId)
+                                && selectedOptionId == option.Id;
+
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="SelectedOptions[@question.Id]"
+                                       id="option-@option.Id" value="@option.Id" checked="@isSelected" required />
+
+                                <label class="form-check-label" for="option-@option.Id">
+                                    @option.OptionText
+                                </label>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    Model.WrittenAnswers.TryGetValue(question.Id, out var writtenAnswer);
+
+                    <textarea class="form-control" name="WrittenAnswers[@question.Id]" rows="3" maxlength="1000"
+                              required>@writtenAnswer</textarea>
+                }
+            </section>
+        }
+    </div>
+
+    <div class="mt-4">
+        <button type="submit" class="btn btn-primary" id="submitQuizButton">
+            Submit Quiz
+        </button>
+
+        <a class="btn btn-outline-secondary" asp-action="Index">
+            Back to Quizzes
+        </a>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        document.getElementById("quizForm")?.addEventListener("submit", function () {
+            const button = document.getElementById("submitQuizButton");
+
+            if (button) {
+                button.disabled = true;
+                button.textContent = "Submitting...";
+            }
+        });
+    </script>
+}
