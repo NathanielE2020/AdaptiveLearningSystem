@@ -96,17 +96,98 @@ namespace AdaptiveLearningSystem.Services
                 cancellationToken);
         }
 
-        public Task<VideoGenerationResponse> GenerateVideoAsync(
+        public async Task<VideoGenerationResponse> GenerateVideoAsync(
             VideoGenerationRequest request,
             CancellationToken cancellationToken = default)
         {
-            return PostJsonAsync<VideoGenerationResponse>(
-                GetEndpoint("GenerateVideoEndpoint", "/generate-video"),
+            var submitEndpoint = GetEndpoint("VideoJobSubmitEndpoint", "/video-jobs");
+
+            var submission = await PostJsonAsync<VideoJobSubmissionResponse>(
+                submitEndpoint,
                 request,
-                "Video generation",
-                GetConfiguredInt("VideoTimeoutSeconds", 1800, 30, 3600),
+                "Video job submission",
+                timeoutSeconds: 30,
                 maxRetries: 0,
                 cancellationToken);
+
+            if (!submission.Success || !Guid.TryParse(submission.JobId, out _))
+            {
+                throw new AiServiceException(
+                    submission.Message ?? "The Python service did not return a valid video job ID.");
+            }
+
+            var statusEndpoint = GetEndpoint("VideoJobStatusEndpoint", "/video-jobs").TrimEnd('/');
+            var pollIntervalSeconds = GetConfiguredInt(
+                "VideoJobPollIntervalSeconds", 3, 1, 15);
+            var pollTimeoutSeconds = GetConfiguredInt(
+                "VideoJobPollTimeoutSeconds", 20, 5, 60);
+            var maximumWaitSeconds = GetConfiguredInt(
+                "VideoJobMaximumWaitSeconds", 1800, 60, 3600);
+
+            var timer = Stopwatch.StartNew();
+
+            _logger.LogInformation(
+                "Video job submitted. JobId={JobId}, PollIntervalSeconds={PollIntervalSeconds}, MaximumWaitSeconds={MaximumWaitSeconds}",
+                submission.JobId,
+                pollIntervalSeconds,
+                maximumWaitSeconds);
+
+            while (timer.Elapsed < TimeSpan.FromSeconds(maximumWaitSeconds))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                var status = await SendAsync<VideoJobStatusResponse>(
+                    () => new HttpRequestMessage(
+                        HttpMethod.Get,
+                        $"{statusEndpoint}/{Uri.EscapeDataString(submission.JobId)}"),
+                    "Video job status",
+                    pollTimeoutSeconds,
+                    maxRetries: 0,
+                    cancellationToken);
+
+                switch ((status.State ?? string.Empty).Trim().ToLowerInvariant())
+                {
+                    case "completed":
+                        if (status.Video == null ||
+                            !status.Video.Success ||
+                            string.IsNullOrWhiteSpace(status.Video.VideoUrl))
+                        {
+                            throw new AiServiceException(
+                                "The video job completed without a valid video result.");
+                        }
+
+                        _logger.LogInformation(
+                            "Video job completed. JobId={JobId}, ElapsedSeconds={ElapsedSeconds:F1}",
+                            submission.JobId,
+                            timer.Elapsed.TotalSeconds);
+
+                        return status.Video;
+
+                    case "failed":
+                        throw new AiServiceException(
+                            status.Message ?? "The Python service could not generate the video.");
+
+                    case "queued":
+                    case "processing":
+                        _logger.LogDebug(
+                            "Video job is still running. JobId={JobId}, State={State}, ElapsedSeconds={ElapsedSeconds:F1}",
+                            submission.JobId,
+                            status.State,
+                            timer.Elapsed.TotalSeconds);
+                        break;
+
+                    default:
+                        throw new AiServiceException(
+                            $"The Python service returned an unknown video job state: {status.State}");
+                }
+
+                await Task.Delay(
+                    TimeSpan.FromSeconds(pollIntervalSeconds),
+                    cancellationToken);
+            }
+
+            throw new AiServiceException(
+                $"Video generation exceeded the configured {maximumWaitSeconds}-second maximum wait. JobId={submission.JobId}");
         }
 
         public async Task DeleteVideoAsync(

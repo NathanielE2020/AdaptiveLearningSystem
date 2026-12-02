@@ -36,6 +36,23 @@ namespace AdaptiveLearningSystem.Services.Dtos
         public List<LessonSceneDto> LessonScript { get; set; } = new();
     }
 
+    public class VideoJobSubmissionResponse
+    {
+        public bool Success { get; set; }
+        public string JobId { get; set; } = string.Empty;
+        public string State { get; set; } = string.Empty;
+        public string? Message { get; set; }
+    }
+
+    public class VideoJobStatusResponse
+    {
+        public bool Success { get; set; }
+        public string JobId { get; set; } = string.Empty;
+        public string State { get; set; } = string.Empty;
+        public string? Message { get; set; }
+        public VideoGenerationResponse? Video { get; set; }
+    }
+
     public class AiErrorResponse
     {
         public bool Success { get; set; }
