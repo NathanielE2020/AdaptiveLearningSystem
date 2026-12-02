@@ -1,4 +1,4 @@
-bin/
+﻿bin/
 obj/
 .vs/
 *.user
@@ -48,5 +48,23 @@ __pycache__/
 logs/
 Logs/
 
-# Python service is hosted separately
-python_ai_service/
+
+# Python deployment exclusions
+python_ai_service/vendor/
+python_ai_service/*.zip
+python_ai_service/*.bak
+python_ai_service/*.mp4
+python_ai_service/bootstrap.py
+
+# Exclude old nested deployment bundles and test artifacts
+python_ai_service/**/vendor/
+python_ai_service/deploy_upload/
+python_ai_service/wheeltest/
+python_ai_service/**/*.whl
+python_ai_service/nlp_before_groq.py
+python_ai_service/*_before_*.py
+python_ai_service/*.json
+python_ai_service/*.ps1
+
+# Runtime data: generated videos, job records and locks
+python_ai_service/adaptive_data/

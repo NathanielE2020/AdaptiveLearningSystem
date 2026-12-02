@@ -1,0 +1,18 @@
+﻿vendor/
+*.zip
+*.bak
+*.mp4
+logs/
+adaptive_data/
+__pycache__/
+*.pyc
+bootstrap.py
+
+# Old deployment bundles and test artifacts
+**/vendor/
+deploy_upload/
+wheeltest/
+**/*.whl
+*_before_*.py
+*.json
+*.ps1
