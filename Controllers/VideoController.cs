@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Security.Claims;
+using System.Net.Http.Headers;
 using AdaptiveLearningSystem.Core;
 using AdaptiveLearningSystem.Data;
 using AdaptiveLearningSystem.Models;
@@ -22,6 +23,7 @@ namespace AdaptiveLearningSystem.Controllers
         private readonly ApplicationDbContext _context;
         private readonly IVideoGenerationQueue _videoQueue;
         private readonly IAiService _aiService;
+        private readonly IHttpClientFactory _httpClientFactory;
         private readonly IConfiguration _configuration;
         private readonly IWebHostEnvironment _environment;
         private readonly ILogger<VideoController> _logger;
@@ -30,6 +32,7 @@ namespace AdaptiveLearningSystem.Controllers
             ApplicationDbContext context,
             IVideoGenerationQueue videoQueue,
             IAiService aiService,
+            IHttpClientFactory httpClientFactory,
             IConfiguration configuration,
             IWebHostEnvironment environment,
             ILogger<VideoController> logger)
@@ -37,6 +40,7 @@ namespace AdaptiveLearningSystem.Controllers
             _context = context;
             _videoQueue = videoQueue;
             _aiService = aiService;
+            _httpClientFactory = httpClientFactory;
             _configuration = configuration;
             _environment = environment;
             _logger = logger;
@@ -289,16 +293,9 @@ namespace AdaptiveLearningSystem.Controllers
             }
 
             var video = await query.FirstOrDefaultAsync(cancellationToken);
-            var mediaPath = video == null ? null : GetMediaPath(video.VideoUrl);
-            if (mediaPath == null)
-            {
-                return NotFound();
-            }
-
-            return new PhysicalFileResult(mediaPath, "video/mp4")
-            {
-                EnableRangeProcessing = true
-            };
+            return video == null
+                ? NotFound()
+                : await StreamVideoAsync(video, download: false, cancellationToken);
         }
 
         [HttpGet]
@@ -317,17 +314,143 @@ namespace AdaptiveLearningSystem.Controllers
             }
 
             var video = await query.FirstOrDefaultAsync(cancellationToken);
-            var mediaPath = video == null ? null : GetMediaPath(video.VideoUrl);
-            if (mediaPath == null)
+            return video == null
+                ? NotFound()
+                : await StreamVideoAsync(video, download: true, cancellationToken);
+        }
+
+        private async Task<IActionResult> StreamVideoAsync(
+            VideoLesson video,
+            bool download,
+            CancellationToken cancellationToken)
+        {
+            var fileName = GetMediaFileName(video.VideoUrl);
+            if (fileName == null ||
+                !Guid.TryParseExact(
+                    Path.GetFileNameWithoutExtension(fileName),
+                    "N",
+                    out _))
             {
                 return NotFound();
             }
 
-            return new PhysicalFileResult(mediaPath, "video/mp4")
+            // Preserve local playback when the Python service shares this filesystem.
+            var localPath = GetMediaPath(video.VideoUrl);
+            if (localPath != null)
             {
-                EnableRangeProcessing = true,
-                FileDownloadName = $"{video!.Title}.mp4"
-            };
+                return new PhysicalFileResult(localPath, "video/mp4")
+                {
+                    EnableRangeProcessing = true,
+                    FileDownloadName = download ? $"{video.Title}.mp4" : null,
+                };
+            }
+
+            var baseUrl = _configuration["AiService:BaseUrl"];
+            if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var serviceUri))
+            {
+                _logger.LogError("The Python AI service BaseUrl is invalid.");
+                return StatusCode(StatusCodes.Status503ServiceUnavailable);
+            }
+
+            var remoteUri = new Uri(
+                serviceUri,
+                "/videos/" + Uri.EscapeDataString(fileName));
+
+            using var request = new HttpRequestMessage(HttpMethod.Get, remoteUri);
+
+            // Forward browser byte-range requests so playback can seek.
+            if (Request.Headers.TryGetValue("Range", out var range))
+            {
+                request.Headers.TryAddWithoutValidation("Range", range.ToString());
+            }
+
+            if (Request.Headers.TryGetValue("If-Range", out var ifRange))
+            {
+                request.Headers.TryAddWithoutValidation("If-Range", ifRange.ToString());
+            }
+
+            try
+            {
+                var client = _httpClientFactory.CreateClient();
+                client.Timeout = System.Threading.Timeout.InfiniteTimeSpan;
+                using var upstreamResponse = await client.SendAsync(
+                    request,
+                    HttpCompletionOption.ResponseHeadersRead,
+                    cancellationToken);
+
+                if (upstreamResponse.StatusCode == System.Net.HttpStatusCode.NotFound)
+                {
+                    return NotFound();
+                }
+
+                if (!upstreamResponse.IsSuccessStatusCode &&
+                    (int)upstreamResponse.StatusCode != 416)
+                {
+                    _logger.LogWarning(
+                        "Python video server returned HTTP {StatusCode} for video {VideoId}.",
+                        (int)upstreamResponse.StatusCode,
+                        video.Id);
+
+                    return StatusCode(StatusCodes.Status502BadGateway);
+                }
+
+                Response.StatusCode = (int)upstreamResponse.StatusCode;
+                Response.ContentType =
+                    upstreamResponse.Content.Headers.ContentType?.ToString() ?? "video/mp4";
+
+                Response.Headers["Accept-Ranges"] =
+                    upstreamResponse.Headers.AcceptRanges.Any()
+                        ? string.Join(", ", upstreamResponse.Headers.AcceptRanges)
+                        : "bytes";
+
+                if (upstreamResponse.Content.Headers.ContentRange != null)
+                {
+                    Response.Headers["Content-Range"] =
+                        upstreamResponse.Content.Headers.ContentRange.ToString();
+                }
+
+                if (upstreamResponse.Content.Headers.ContentLength.HasValue)
+                {
+                    Response.ContentLength =
+                        upstreamResponse.Content.Headers.ContentLength.Value;
+                }
+
+                var safeTitle = Path.GetFileName(video.Title);
+                if (string.IsNullOrWhiteSpace(safeTitle))
+                {
+                    safeTitle = "learning-video";
+                }
+
+                var downloadName = safeTitle.EndsWith(
+                    ".mp4",
+                    StringComparison.OrdinalIgnoreCase)
+                    ? safeTitle
+                    : safeTitle + ".mp4";
+
+                var disposition = new ContentDispositionHeaderValue(
+                    download ? "attachment" : "inline")
+                {
+                    FileNameStar = downloadName
+                };
+
+                Response.Headers["Content-Disposition"] = disposition.ToString();
+                Response.Headers["X-Content-Type-Options"] = "nosniff";
+
+                await upstreamResponse.Content.CopyToAsync(
+                    Response.Body,
+                    cancellationToken);
+
+                return new EmptyResult();
+            }
+            catch (HttpRequestException exception)
+            {
+                _logger.LogError(
+                    exception,
+                    "Could not retrieve video {VideoId} from the Python AI service.",
+                    video.Id);
+
+                return StatusCode(StatusCodes.Status502BadGateway);
+            }
         }
 
         [HttpGet]
