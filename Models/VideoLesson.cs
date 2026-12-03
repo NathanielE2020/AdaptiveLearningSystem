@@ -1,3 +1,4 @@
+
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -17,6 +18,9 @@ namespace AdaptiveLearningSystem.Models
         [Required, StringLength(500)]
         public string VideoUrl { get; set; } = string.Empty;
 
+        [Column(TypeName = "varbinary(max)")]
+        public byte[]? VideoData { get; set; }
+
         [Range(0, 1440)]
         public int DurationMinutes { get; set; }
 
@@ -32,6 +36,7 @@ namespace AdaptiveLearningSystem.Models
         public int? PdfDocumentId { get; set; }
         public PdfDocument? PdfDocument { get; set; }
 
-        public ICollection<UserProgress> UserProgressRecords { get; set; } = new List<UserProgress>();
+        public ICollection<UserProgress> UserProgressRecords { get; set; }
+            = new List<UserProgress>();
     }
 }
