@@ -9,6 +9,7 @@ namespace AdaptiveLearningSystem.Services
         Task<TextSummaryResponse> SummarizeTextAsync(string text, int sentenceCount = 3, CancellationToken cancellationToken = default);
         Task<LessonScriptResponse> GenerateScriptAsync(LessonScriptRequest request, CancellationToken cancellationToken = default);
         Task<VideoGenerationResponse> GenerateVideoAsync(VideoGenerationRequest request, CancellationToken cancellationToken = default);
+        Task<byte[]> DownloadVideoAsync(string videoUrl, CancellationToken cancellationToken = default);
         Task DeleteVideoAsync(string fileName, CancellationToken cancellationToken = default);
     }
 }

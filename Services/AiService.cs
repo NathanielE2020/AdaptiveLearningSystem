@@ -190,6 +190,67 @@ namespace AdaptiveLearningSystem.Services
                 $"Video generation exceeded the configured {maximumWaitSeconds}-second maximum wait. JobId={submission.JobId}");
         }
 
+        public async Task<byte[]> DownloadVideoAsync(
+            string videoUrl,
+            CancellationToken cancellationToken = default)
+        {
+            if (!Uri.TryCreate(videoUrl, UriKind.Absolute, out var videoUri) ||
+                (videoUri.Scheme != Uri.UriSchemeHttp &&
+                 videoUri.Scheme != Uri.UriSchemeHttps))
+            {
+                throw new AiServiceException(
+                    "The Python service returned an invalid video URL.");
+            }
+
+            if (_httpClient.BaseAddress == null ||
+                !string.Equals(
+                    videoUri.Host,
+                    _httpClient.BaseAddress.Host,
+                    StringComparison.OrdinalIgnoreCase) ||
+                !videoUri.AbsolutePath.StartsWith(
+                    "/videos/",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                throw new AiServiceException(
+                    "The generated video URL does not match the configured Python AI service.");
+            }
+
+            _logger.LogInformation(
+                "Downloading generated MP4 from Python service. VideoPath={VideoPath}",
+                videoUri.AbsolutePath);
+
+            using var response = await _httpClient.GetAsync(
+                videoUri,
+                HttpCompletionOption.ResponseHeadersRead,
+                cancellationToken);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogError(
+                    "Generated video download failed. HTTP status={StatusCode}, VideoPath={VideoPath}",
+                    (int)response.StatusCode,
+                    videoUri.AbsolutePath);
+
+                throw new AiServiceException(
+                    $"Downloading the generated video failed with HTTP {(int)response.StatusCode}.",
+                    response.StatusCode);
+            }
+
+            var videoBytes = await response.Content.ReadAsByteArrayAsync(
+                cancellationToken);
+
+            if (videoBytes.Length == 0)
+            {
+                throw new AiServiceException(
+                    "The Python service returned an empty video file.");
+            }
+
+            _logger.LogInformation(
+                "Generated MP4 downloaded successfully. SizeBytes={SizeBytes}",
+                videoBytes.Length);
+
+            return videoBytes;
+        }
         public async Task DeleteVideoAsync(
             string fileName,
             CancellationToken cancellationToken = default)

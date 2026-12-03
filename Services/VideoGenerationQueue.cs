@@ -177,6 +177,10 @@ namespace AdaptiveLearningSystem.Services
                     throw new AiServiceException("The learning service did not return a valid video.");
                 }
 
+                var videoBytes = await aiService.DownloadVideoAsync(
+                    generatedVideo.VideoUrl.Trim(),
+                    stoppingToken);
+
                 var topicName = NormalizeTopicName(workItem.Subtopic ?? pdf.Course);
                 var topic = await context.Topics
                     .FirstOrDefaultAsync(item => item.Name == topicName, stoppingToken);
@@ -193,6 +197,7 @@ namespace AdaptiveLearningSystem.Services
                         ? $"Video lesson generated from {pdf.Title}."
                         : summary[..Math.Min(summary.Length, 1000)],
                     VideoUrl = generatedVideo.VideoUrl.Trim(),
+                    VideoData = videoBytes,
                     DurationMinutes = Math.Max(
                         1,
                         (int)Math.Ceiling(generatedVideo.DurationSeconds / 60m)),
